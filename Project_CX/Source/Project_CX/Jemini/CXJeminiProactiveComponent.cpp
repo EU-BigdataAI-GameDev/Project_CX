@@ -770,7 +770,7 @@ bool UCXJeminiProactiveComponent::TryKeywordCommand(APawn* From, const FString& 
 				Cmd = Drone->ResolveSmartHackCommand();
 				if (Cmd.IsEmpty())
 				{
-					Cmd = TEXT("HackTerminal");	// 대상이 없으면 거절 대사("해킹할 단말기가 없어요")가 나오게
+					Cmd = TEXT("HackTerminal");	// 근처에 대상이 없으면 거절 대사("근처에 해킹할 만한 대상이 없어요")가 나오게
 				}
 			}
 			const FString Target = Cmd == TEXT("HackEnemy") ? TEXT("enemy") : (Cmd == TEXT("HackTerminal") ? TEXT("sister") : FString(Keyword.Target));

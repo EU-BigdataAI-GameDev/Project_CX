@@ -64,7 +64,7 @@ class GameState(BaseModel):
     enemy_hackable_count: int = Field(default=0, ge=0)
     enemy_active_count: int = Field(default=0, ge=0)
     enemy_nearest_dist: Optional[float] = Field(default=None, ge=0.0)
-    # 맵에 남은 잠긴 단말기 수
+    # 근처(UE 기준 EnemySearchRange 이내, 적 해킹과 같은 거리)에 남은 잠긴 단말기 수. 0이면 HackTerminal은 NO_TERMINAL로 거절
     terminal_locked_count: int = Field(default=0, ge=0)
     # 말한 사람(보호막 기본 대상, 대사 호칭)
     speaker: Player = "brother"

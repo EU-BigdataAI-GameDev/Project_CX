@@ -66,75 +66,77 @@ const TArray<FCXCutsceneCut>& UCXCutsceneWidget::GetOpeningCuts()
 		return Cuts;
 	}
 
-	// 컷 1. 도시 전경(8초) — 타워 꼭대기에서 아래(5구역)로 패닝(위→아래), 후반 약간 확대
+	// 전체 컷신 30초(원래 40초): 5.5 + 6.5 + 5.0 + 7.0 + 6.0. 자막은 컷 앞 0.5초에 시작해 (길이-0.6초)에 끝난다(컷 끝 페이드 직전).
+
+	// 컷 1. 도시 전경(5.5초) — 타워 꼭대기에서 아래(5구역)로 패닝(위→아래), 후반 약간 확대
 	{
 		FCXCutsceneCut C;
 		C.TextureName = TEXT("cut1");
-		C.Duration = 8.0f;
+		C.Duration = 5.5f;
 		C.ScaleStart = 1.22f;
 		C.ScaleEnd = 1.38f;
 		C.PanStart = FVector2f(0.0f, -1.0f);
 		C.PanEnd = FVector2f(0.0f, 0.9f);
-		C.Subtitles.Add(CXCutscene::Sub(0.8f, 7.4f, TEXT("이 도시에서는, 태어난 곳이 살아갈 곳을 정했다."), TEXT("In this city, where you were born decided where you belonged.")));
+		C.Subtitles.Add(CXCutscene::Sub(0.6f, 4.9f, TEXT("이 도시에서는, 태어난 곳이 살아갈 곳을 정했다."), TEXT("In this city, where you were born decided where you belonged.")));
 		Cuts.Add(MoveTemp(C));
 	}
 
-	// 컷 2. 5구역의 남매(8초) — 남매를 향해 천천히 줌 인, 마지막에 둘이 위를 올려다봄
+	// 컷 2. 5구역의 남매(6.5초) — 남매를 향해 천천히 줌 인, 마지막에 둘이 위를 올려다봄
 	{
 		FCXCutsceneCut C;
 		C.TextureName = TEXT("cut2");
-		C.Duration = 8.0f;
+		C.Duration = 6.5f;
 		C.ScaleStart = 1.08f;
 		C.ScaleEnd = 1.32f;
 		C.PanStart = FVector2f(0.0f, 0.1f);
 		C.PanEnd = FVector2f(0.0f, 0.4f);
-		C.Subtitles.Add(CXCutscene::Sub(0.5f, 3.8f, TEXT("남매는 하루를 버텼다."), TEXT("The siblings endured each day.")));
-		C.Subtitles.Add(CXCutscene::Sub(4.2f, 7.5f, TEXT("하지만 평생을 이렇게 살 생각은 없었다."), TEXT("But they refused to live that way forever.")));
+		C.Subtitles.Add(CXCutscene::Sub(0.5f, 2.9f, TEXT("남매는 하루를 버텼다."), TEXT("The siblings endured each day.")));
+		C.Subtitles.Add(CXCutscene::Sub(3.2f, 5.9f, TEXT("하지만 평생을 이렇게 살 생각은 없었다."), TEXT("But they refused to live that way forever.")));
 		Cuts.Add(MoveTemp(C));
 	}
 
-	// 컷 3. 이상한 고철(7초) — 물체 접사에서 천천히 뒤로 빠지며 남매가 같이 보는 구도로
+	// 컷 3. 이상한 고철(5초) — 물체 접사에서 천천히 뒤로 빠지며 남매가 같이 보는 구도로
 	{
 		FCXCutsceneCut C;
 		C.TextureName = TEXT("cut3");
-		C.Duration = 7.0f;
+		C.Duration = 5.0f;
 		C.ScaleStart = 1.45f;
 		C.ScaleEnd = 1.08f;
 		C.PanStart = FVector2f(-0.25f, 0.15f);
 		C.PanEnd = FVector2f(0.0f, 0.0f);
-		C.Subtitles.Add(CXCutscene::Sub(0.6f, 6.2f, TEXT("버려진 것들 사이에서, 또 하나의 운명을 만났다."), TEXT("Among the forgotten, they met another fate.")));
+		C.Subtitles.Add(CXCutscene::Sub(0.5f, 4.4f, TEXT("버려진 것들 사이에서, 또 하나의 운명을 만났다."), TEXT("Among the forgotten, they met another fate.")));
 		Cuts.Add(MoveTemp(C));
 	}
 
-	// 컷 4. AI가 깨어남(9초) — 드론 화면이 켜지는 순간 점멸, 드론 클로즈업에서 남매의 놀란 얼굴로 천천히 이동
+	// 컷 4. AI가 깨어남(7초) — 드론 화면이 켜지는 순간 점멸, 드론 클로즈업에서 남매의 놀란 얼굴로 천천히 이동
 	{
 		FCXCutsceneCut C;
 		C.TextureName = TEXT("cut4");
-		C.Duration = 9.0f;
+		C.Duration = 7.0f;
 		C.ScaleStart = 1.30f;
 		C.ScaleEnd = 1.12f;
 		C.PanStart = FVector2f(0.0f, -0.4f);
 		C.PanEnd = FVector2f(0.0f, 0.5f);
 		C.FlashTime = 1.2f;
 		C.FlashColor = FLinearColor(0.75f, 0.92f, 1.0f, 0.55f);
-		C.Subtitles.Add(CXCutscene::Sub(0.5f, 4.3f, TEXT("초기화 완료. 두 분을 커맨더로 등록했습니다."), TEXT("Initialization complete. Two Commanders registered.")));
-		C.Subtitles.Add(CXCutscene::Sub(4.95f, 8.4f, TEXT("무엇을 도와드릴까요?"), TEXT("How may I assist you?")));
+		C.Subtitles.Add(CXCutscene::Sub(0.5f, 3.4f, TEXT("초기화 완료. 두 분을 커맨더로 등록했습니다."), TEXT("Initialization complete. Two Commanders registered.")));
+		C.Subtitles.Add(CXCutscene::Sub(3.8f, 6.4f, TEXT("무엇을 도와드릴까요?"), TEXT("How may I assist you?")));
 		Cuts.Add(MoveTemp(C));
 	}
 
-	// 컷 5. 추격 시작(8초) — 붉은 경보로 한 번 번쩍, 위(관리자 실루엣)에서 아래(남매)로, 마지막에 로고 페이드인
+	// 컷 5. 추격 시작(6초) — 붉은 경보로 한 번 번쩍, 위(관리자 실루엣)에서 아래(남매)로, 마지막에 로고 페이드인
 	{
 		FCXCutsceneCut C;
 		C.TextureName = TEXT("cut5");
-		C.Duration = 8.0f;
+		C.Duration = 6.0f;
 		C.ScaleStart = 1.20f;
 		C.ScaleEnd = 1.30f;
 		C.PanStart = FVector2f(0.0f, -1.0f);
 		C.PanEnd = FVector2f(0.0f, 0.8f);
 		C.FlashTime = 0.4f;
 		C.FlashColor = FLinearColor(1.0f, 0.05f, 0.1f, 0.45f);
-		C.LogoTime = 5.4f;
-		C.Subtitles.Add(CXCutscene::Sub(0.6f, 5.0f, TEXT("작은 선택 하나가, 거대한 질서에 균열을 냈다."), TEXT("One small choice had begun to fracture an entire system.")));
+		C.LogoTime = 3.6f;
+		C.Subtitles.Add(CXCutscene::Sub(0.5f, 3.6f, TEXT("작은 선택 하나가, 거대한 질서에 균열을 냈다."), TEXT("One small choice had begun to fracture an entire system.")));
 		Cuts.Add(MoveTemp(C));
 	}
 
