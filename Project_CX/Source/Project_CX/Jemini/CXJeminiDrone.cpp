@@ -510,6 +510,7 @@ namespace CXJeminiLines
 {
 	const TCHAR* TargetLost = TEXT("앗, 놓쳤어요! 배터리는 아껴 둘게요.");
 	const TCHAR* TerminalGone = TEXT("앗, 단말기가 벌써 열렸어요!");
+	const TCHAR* NoHackTarget = TEXT("근처에 해킹할 만한 대상이 없어요.");
 	const TCHAR* AlreadyRevived = TEXT("벌써 일어나셨네요! 배터리는 그대로예요.");
 }
 
@@ -1077,13 +1078,32 @@ namespace CXJeminiTerminalOrder
 	}
 }
 
+bool ACXJeminiDrone::IsNearLivingPlayer(const AActor* Actor) const
+{
+	// 적 해킹(QueryEnemies)과 같은 기준: 살아 있는 두 사람 중 더 가까운 쪽까지 EnemySearchRange(기본 15m) 이내
+	if (!Actor)
+	{
+		return false;
+	}
+	const float RangeSq = FMath::Square(EnemySearchRange);
+	for (const APawn* Pawn : GetLivingPlayers())
+	{
+		if (FVector::DistSquared(Pawn->GetActorLocation(), Actor->GetActorLocation()) <= RangeSq)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 AHackTerminal* ACXJeminiDrone::FindNextLockedTerminal() const
 {
+	// 근처(EnemySearchRange 이내)의 잠긴 단말기만 후보 — 멀리 있는 단말기로는 날아가지 않는다
 	TArray<AHackTerminal*> Locked;
 	bool bAllNumbered = true;
 	for (TActorIterator<AHackTerminal> It(GetWorld()); It; ++It)
 	{
-		if (It->CanBeHacked())
+		if (It->CanBeHacked() && IsNearLivingPlayer(*It))
 		{
 			Locked.Add(*It);
 			bAllNumbered &= CXJeminiTerminalOrder::ParseNumber(It->TerminalName) >= 0;
@@ -1112,10 +1132,11 @@ AHackTerminal* ACXJeminiDrone::FindNextLockedTerminal() const
 
 int32 ACXJeminiDrone::CountLockedTerminals() const
 {
+	// 서버(terminal_locked_count)에는 "근처의" 안 풀린 단말기 수를 보낸다 — 0이면 서버가 NO_TERMINAL로 거절한다
 	int32 Count = 0;
 	for (TActorIterator<AHackTerminal> It(GetWorld()); It; ++It)
 	{
-		if (It->GetState() != EHackTerminalState::Hacked)
+		if (It->GetState() != EHackTerminalState::Hacked && IsNearLivingPlayer(*It))
 		{
 			++Count;
 		}
@@ -1480,13 +1501,15 @@ void ACXJeminiDrone::HandleResponse(const FCXJeminiResponse& Response)
 		}
 		else
 		{
-			// 응답 사이 대상이 사라짐 → 차감 없이 TARGET_LOST
-			FailTargetLost(Response.CommandName == TEXT("HackTerminal") ? CXJeminiLines::TerminalGone : CXJeminiLines::TargetLost);
+			// 응답 사이 대상이 사라짐 → 차감 없이 TARGET_LOST. 단말기 해킹은 근처(EnemySearchRange 이내)에 잠긴 단말기가 없을 때 여기로 온다
+			FailTargetLost(Response.CommandName == TEXT("HackTerminal") ? CXJeminiLines::NoHackTarget : CXJeminiLines::TargetLost);
 		}
 		return;
 	}
 
-	SetDialogue(Response.Dialogue, Response.Heard, Response.Status);
+	// 서버가 NO_TERMINAL로 거절하면(근처에 잠긴 단말기 없음) 서버 문구 대신 통일된 대사를 쓴다
+	const FString RejectLine = Response.Reason == TEXT("NO_TERMINAL") ? FString(CXJeminiLines::NoHackTarget) : Response.Dialogue;
+	SetDialogue(RejectLine, Response.Heard, Response.Status);
 	// 표정 반응: 배터리 부족·연결 실패 = 슬픔, 그 외 거절 = 기본(잠깐), 잡담 = 기본 표정 유지
 	if (Response.Status == TEXT("fallback") || Response.Reason == TEXT("LOW_BATTERY"))
 	{
@@ -1885,7 +1908,7 @@ bool ACXJeminiDrone::CheckLocalCommand(const FString& CommandName, FString& OutL
 		const bool bPuzzle = Hack && Hack->GetJeminiPuzzleState(PuzzleType, Progress) && PuzzleType == TEXT("terminal") && Hack->GetActiveTerminal();
 		if (!bPuzzle && !FindNextLockedTerminal())
 		{
-			OutLine = TEXT("해킹할 단말기가 없어요.");
+			OutLine = CXJeminiLines::NoHackTarget;
 			return false;
 		}
 		return true;

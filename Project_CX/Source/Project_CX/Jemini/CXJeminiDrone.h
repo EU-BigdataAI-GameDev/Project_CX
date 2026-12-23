@@ -399,8 +399,11 @@ private:
 	static bool IsEnemyAlive(const AActor* Enemy);
 	static bool IsEnemyStunned(const AActor* Enemy);
 	TArray<APawn*> GetLivingPlayers() const;
-	/** 진행 순서상 가장 앞의 잠긴 단말기(TerminalName 번호 → 없으면 +Y 좌표가 작은 순). */
+	/** 살아 있는 두 사람 중 한 명이라도 EnemySearchRange(기본 15m, 적 해킹과 같은 기준) 이내인가. 단말기 해킹 대상 판정용. */
+	bool IsNearLivingPlayer(const AActor* Actor) const;
+	/** 근처(EnemySearchRange 이내)에서 진행 순서상 가장 앞의 잠긴 단말기(TerminalName 번호 → 없으면 +Y 좌표가 작은 순). 없으면 nullptr. */
 	AHackTerminal* FindNextLockedTerminal() const;
+	/** 근처(EnemySearchRange 이내)의 안 풀린 단말기 수 — 서버 terminal_locked_count로 보낸다. */
 	int32 CountLockedTerminals() const;
 	APawn* GetFollowTarget() const;
 
