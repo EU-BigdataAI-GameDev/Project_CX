@@ -200,6 +200,13 @@ private:
 	void TryChangeDevice(int32 PlayerIndex);
 	void CloseSettings();
 
+	// --- 그래픽(DISPLAY / GRAPHICS 탭) ---
+	class UCXGraphicsSubsystem* GetGfx() const;
+	void LoadDisplayPending();
+	bool HasDisplayPending() const;
+	void ApplyDisplayPending();
+	bool ChangeGraphicsValue(FName Id, int32 Direction);
+
 	// --- 표시 ---
 	void RefreshAll();
 	void RefreshRows();
@@ -239,6 +246,10 @@ private:
 	/** CONTROLS 페이지: 0 오빠 / 1 여동생, 보고 있는 장치. */
 	int32 ControlsCharacter = 0;
 	ECXInputDeviceType ControlsDevice = ECXInputDeviceType::KeyboardMouse;
+
+	/** DISPLAY 탭: 해상도/창 모드는 APPLY 전까지 대기 값(15초 확인 후 확정). */
+	int32 PendingResIndex = INDEX_NONE;
+	int32 PendingModeIndex = 1;	// 0 FULLSCREEN / 1 BORDERLESS / 2 WINDOWED
 
 	float OpenAlpha = 0.0f;
 	float StatusPollTimer = 0.0f;

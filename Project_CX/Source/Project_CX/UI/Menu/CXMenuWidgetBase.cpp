@@ -267,6 +267,16 @@ void UCXMenuWidgetBase::ShowConfirm(const FText& Title, const FText& Body, TFunc
 	OpenDialog(Title, Body, FText::FromString(TEXT("CONFIRM")), FText::FromString(TEXT("CANCEL")), false, MoveTemp(OnConfirm));
 }
 
+void UCXMenuWidgetBase::ShowConfirmTimed(const FText& Title, const FText& Body, const FText& ConfirmLabel, const FText& CancelLabel, float Seconds, TFunction<void()> OnConfirm, TFunction<void()> OnCancel)
+{
+	OpenDialog(Title, Body, ConfirmLabel, CancelLabel, false, MoveTemp(OnConfirm));
+	if (Dialog)
+	{
+		PendingCancel = MoveTemp(OnCancel);
+		Dialog->SetAutoCancel(Seconds);
+	}
+}
+
 void UCXMenuWidgetBase::ShowNotice(const FText& Title, const FText& Body)
 {
 	OpenDialog(Title, Body, FText::FromString(TEXT("BACK")), FText::GetEmpty(), true, nullptr);
@@ -291,6 +301,7 @@ void UCXMenuWidgetBase::OpenDialog(const FText& Title, const FText& Body, const 
 		Dialog->CanAcceptPointer.BindWeakLambda(this, [this]() { return CanAcceptInput() && IsPointerActive(); });
 	}
 	PendingConfirm = MoveTemp(OnConfirm);
+	PendingCancel = nullptr;
 	Dialog->Open(Title, Body, ConfirmLabel, CancelLabel, bSingle, FocusPlayer);
 	PlayUISound(ECXMenuSound::Open);
 	LockInput();
@@ -309,6 +320,8 @@ void UCXMenuWidgetBase::HandleDialogResult(ECXDialogResult Result)
 
 	TFunction<void()> Callback = MoveTemp(PendingConfirm);
 	PendingConfirm = nullptr;
+	TFunction<void()> CancelCallback = MoveTemp(PendingCancel);
+	PendingCancel = nullptr;
 	if (Result == ECXDialogResult::Confirmed && Callback)
 	{
 		PlayUISound(ECXMenuSound::Confirm);
@@ -317,6 +330,10 @@ void UCXMenuWidgetBase::HandleDialogResult(ECXDialogResult Result)
 	else
 	{
 		PlayUISound(ECXMenuSound::Back);
+		if (CancelCallback)
+		{
+			CancelCallback();
+		}
 	}
 }
 

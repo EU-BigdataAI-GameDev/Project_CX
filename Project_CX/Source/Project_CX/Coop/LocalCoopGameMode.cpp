@@ -2,6 +2,7 @@
 
 #include "LocalCoopGameMode.h"
 #include "CXWardenTerminal.h"
+#include "CXWardenCoachComponent.h"
 #include "CXEvidencePickup.h"
 #include "EngineUtils.h"
 #include "Engine/LocalPlayer.h"
@@ -30,6 +31,7 @@
 #include "CXJeminiDrone.h"
 #include "CXJeminiInputComponent.h"
 #include "CXJeminiRuleComponent.h"
+#include "CXJeminiProactiveComponent.h"
 #include "CXTutorialSubsystem.h"
 #include "CXSoloSubsystem.h"
 #include "Components/StaticMeshComponent.h"
@@ -347,6 +349,27 @@ void ALocalCoopGameMode::CXJeminiCmd(const FString& Name, const FString& Target)
 	}
 	const bool bOk = Drone->DebugExecuteCommand(Speaker, Name, Target.ToLower());
 	UE_LOG(LogTemp, Log, TEXT("CXJeminiCmd: %s %s -> %s | %s"), *Name, *Target, bOk ? TEXT("started") : TEXT("blocked"), *Drone->GetDebugState());
+}
+
+void ALocalCoopGameMode::CXJeminiOfferState()
+{
+	const ACXJeminiDrone* Drone = ACXJeminiDrone::Get(this);
+	const UCXJeminiProactiveComponent* Proactive = Drone ? Drone->GetProactiveComponent() : nullptr;
+	const FString Text = Proactive ? Proactive->GetDebugState() : FString(TEXT("no drone / proactive component"));
+	UE_LOG(LogTemp, Log, TEXT("CXJeminiOfferState: %s"), *Text);
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 10.0f, FColor::Cyan, FString::Printf(TEXT("CXJeminiOfferState: %s"), *Text));
+	}
+}
+
+void ALocalCoopGameMode::CXJeminiOffer(const FString& Type)
+{
+	ACXJeminiDrone* Drone = ACXJeminiDrone::Get(this);
+	UCXJeminiProactiveComponent* Proactive = Drone ? Drone->GetProactiveComponent() : nullptr;
+	FString Why;
+	const bool bOk = Proactive && Proactive->ForceOffer(UCXJeminiProactiveComponent::ParseOfferName(Type), Why);
+	UE_LOG(LogTemp, Log, TEXT("CXJeminiOffer %s: %s %s"), *Type, bOk ? TEXT("offered") : TEXT("failed"), *Why);
 }
 
 void ALocalCoopGameMode::CXJeminiSelfTest(int32 bQuitWhenDone)
@@ -1096,6 +1119,18 @@ void ALocalCoopGameMode::CXWardenState()
 {
 	const ACXWardenTerminal* Warden = ACXWardenTerminal::FindFirst(this);
 	UE_LOG(LogTemp, Log, TEXT("CXWardenState: %s"), Warden ? *Warden->GetDebugState() : TEXT("no WARDEN in this map"));
+}
+
+void ALocalCoopGameMode::CXWardenCoachState()
+{
+	const ACXWardenTerminal* Warden = ACXWardenTerminal::FindFirst(this);
+	const UCXWardenCoachComponent* Coach = Warden ? Warden->GetCoach() : nullptr;
+	const FString Text = Coach ? Coach->GetDebugState() : FString(TEXT("no WARDEN / coach in this map"));
+	UE_LOG(LogTemp, Log, TEXT("CXWardenCoachState: %s"), *Text);
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 8.0f, FColor::Cyan, FString::Printf(TEXT("CXWardenCoachState: %s"), *Text));
+	}
 }
 
 void ALocalCoopGameMode::CXSpawnExitDoor(float OffsetY, float OffsetX)
@@ -1947,8 +1982,9 @@ void ALocalCoopGameMode::ExecuteTravel()
 	// 제미니 공격력 강화는 맵 이동 시 유지(제미니 기능 기획 2-5) — 새 맵의 오빠 전투 컴포넌트가 이어받는다
 	if (UCXGameInstance* GI = Cast<UCXGameInstance>(GetGameInstance()))
 	{
-		// 맵(방) 이동마다 제미니 배터리 +30 충전(최대 100). 새 맵 드론 BeginPlay가 게임 인스턴스 값을 읽는다.
-		static constexpr int32 JeminiTravelRecharge = 30;
+		// 맵(방) 이동마다 제미니 배터리 완충(+100, 최대 100). 새 맵 드론 BeginPlay가 게임 인스턴스 값을 읽는다.
+		// 전시·시연용 임시값(원래 +30). 시연이 끝나면 30으로 되돌린다.
+		static constexpr int32 JeminiTravelRecharge = 100;
 		const int32 OldBattery = GI->JeminiBattery;
 		GI->JeminiBattery = FMath::Clamp(GI->JeminiBattery + JeminiTravelRecharge, 0, 100);
 		UE_LOG(LogTemp, Log, TEXT("ExecuteTravel: Jemini battery %d -> %d"), OldBattery, GI->JeminiBattery);

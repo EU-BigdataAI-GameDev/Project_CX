@@ -21,7 +21,7 @@ public class Project_CX : ModuleRules
 			"Slate"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "SlateCore", "ApplicationCore" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "SlateCore", "ApplicationCore", "RHI" });
 
 		// 제미니 AI봇: LLM 서버 HTTP + JSON, 게임패드 음성 녹음(AudioCapture 플러그인은 엔진 기본 활성)
 		PrivateDependencyModuleNames.AddRange(new string[] { "HTTP", "Json", "AudioCaptureCore" });

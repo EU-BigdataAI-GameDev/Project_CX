@@ -90,6 +90,10 @@ public:
 	// --- 튜토리얼(Docs/Guide/튜토리얼_가이드.md) — 단계마다 한 번만 보여 주기 위한 "봤음" 기록과 전체 on/off ---
 	// 세이브(CX_Slot0)가 아니라 여기 두는 이유: 세이브는 세이브포인트에서만 쓰고 새 게임 때 지워진다.
 	// 바꾸는 즉시 SaveSettings로 GameUserSettings.ini에 쓴다. 시작화면 NEW GAME이 ResetTutorialSeen을 부른다.
+	// --- 그래픽(그래픽 설정 기획.md 5장) — 첫 실행 자동 설정을 이미 했는지. 해상도·창 모드·품질 값은 엔진 필드가 저장한다. ---
+	bool IsGraphicsAutoDetectDone() const { return bGraphicsAutoDetectDone; }
+	void SetGraphicsAutoDetectDone(bool bDone) { bGraphicsAutoDetectDone = bDone; }
+
 	bool IsTutorialEnabled() const { return bTutorialEnabled; }
 	void SetTutorialEnabled(bool bEnabled);
 	bool IsTutorialSeen(const FString& StepId) const { return TutorialSeenSteps.Contains(StepId); }
@@ -98,6 +102,10 @@ public:
 	const TArray<FString>& GetTutorialSeenSteps() const { return TutorialSeenSteps; }
 
 protected:
+	/** 첫 실행 그래픽 자동 설정 완료 여부. 기본값 복원(SetToDefaults)에서도 건드리지 않는다. */
+	UPROPERTY(Config)
+	bool bGraphicsAutoDetectDone = false;
+
 	/** 튜토리얼 전체 on/off(콘솔 CXTutorialEnable 0|1). */
 	UPROPERTY(Config)
 	bool bTutorialEnabled = true;

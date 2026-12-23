@@ -40,6 +40,9 @@ public:
 	/** bSingleButton이면 ConfirmLabel 하나만 표시하고 결과는 항상 Cancelled. */
 	void Open(const FText& Title, const FText& Body, const FText& ConfirmLabel, const FText& CancelLabel, bool bSingleButton, int32 PlayerIndex);
 
+	/** Open 직후 호출: Seconds 뒤 자동 취소. 본문 아래에 "REVERTING IN N"을 갱신한다(해상도 변경 확인용). Open이 해제한다. */
+	void SetAutoCancel(float Seconds);
+
 	/** 메뉴 입력 처리. 항상 소비한다. */
 	void HandleAction(ECXMenuAction Action, int32 PlayerIndex);
 
@@ -71,4 +74,6 @@ private:
 	int32 FocusPlayer = 0;
 	bool bSingle = false;
 	float OpenAlpha = 1.0f;
+	float AutoCancelRemaining = 0.0f;
+	FText AutoCancelBody;
 };
