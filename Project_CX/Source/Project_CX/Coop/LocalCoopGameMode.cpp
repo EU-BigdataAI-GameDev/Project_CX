@@ -1982,8 +1982,9 @@ void ALocalCoopGameMode::ExecuteTravel()
 	// 제미니 공격력 강화는 맵 이동 시 유지(제미니 기능 기획 2-5) — 새 맵의 오빠 전투 컴포넌트가 이어받는다
 	if (UCXGameInstance* GI = Cast<UCXGameInstance>(GetGameInstance()))
 	{
-		// 맵(방) 이동마다 제미니 배터리 +30 충전(최대 100). 새 맵 드론 BeginPlay가 게임 인스턴스 값을 읽는다.
-		static constexpr int32 JeminiTravelRecharge = 30;
+		// 맵(방) 이동마다 제미니 배터리 완충(+100, 최대 100). 새 맵 드론 BeginPlay가 게임 인스턴스 값을 읽는다.
+		// 전시·시연용 임시값(원래 +30). 시연이 끝나면 30으로 되돌린다.
+		static constexpr int32 JeminiTravelRecharge = 100;
 		const int32 OldBattery = GI->JeminiBattery;
 		GI->JeminiBattery = FMath::Clamp(GI->JeminiBattery + JeminiTravelRecharge, 0, 100);
 		UE_LOG(LogTemp, Log, TEXT("ExecuteTravel: Jemini battery %d -> %d"), OldBattery, GI->JeminiBattery);
