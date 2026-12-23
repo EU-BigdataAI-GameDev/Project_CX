@@ -42,6 +42,9 @@ public:
 	/** 되돌릴 수 없는 동작 확인창. 기본 포커스 CANCEL. */
 	void ShowConfirm(const FText& Title, const FText& Body, TFunction<void()> OnConfirm);
 
+	/** 시간 제한 확인창(해상도 변경 확인). Seconds 안에 CONFIRM이 아니면(취소·ESC·시간 초과) OnCancel. 기본 포커스 CANCEL. */
+	void ShowConfirmTimed(const FText& Title, const FText& Body, const FText& ConfirmLabel, const FText& CancelLabel, float Seconds, TFunction<void()> OnConfirm, TFunction<void()> OnCancel);
+
 	/** 버튼 하나(BACK)짜리 알림창. */
 	void ShowNotice(const FText& Title, const FText& Body);
 
@@ -123,5 +126,6 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UCXConfirmDialogWidget> Dialog;
 
 	TFunction<void()> PendingConfirm;
+	TFunction<void()> PendingCancel;
 	float InputLockRemaining = 0.0f;
 };

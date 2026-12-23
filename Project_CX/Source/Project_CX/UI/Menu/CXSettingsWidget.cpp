@@ -7,6 +7,8 @@
 #include "CXPauseMenuWidget.h"
 #include "CXGameInstance.h"
 #include "CXAudioSubsystem.h"
+#include "CXGraphicsSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
 #include "Components/HorizontalBox.h"
@@ -38,10 +40,27 @@ namespace CXSettings
 {
 	// 탭 순서
 	constexpr int32 TabAudio = 0;
-	constexpr int32 TabSplit = 1;
-	constexpr int32 TabDevices = 2;
-	constexpr int32 TabControls = 3;
-	constexpr int32 NumTabs = 4;
+	constexpr int32 TabDisplay = 1;
+	constexpr int32 TabGraphics = 2;
+	constexpr int32 TabSplit = 3;
+	constexpr int32 TabDevices = 4;
+	constexpr int32 TabControls = 5;
+	constexpr int32 NumTabs = 6;
+
+	// 그래픽 설정 항목 ID
+	const FName Resolution = TEXT("Resolution");
+	const FName WindowMode = TEXT("WindowMode");
+	const FName FrameLimit = TEXT("FrameLimit");
+	const FName VSync = TEXT("VSync");
+	const FName ApplyDisplay = TEXT("ApplyDisplay");
+	const FName Preset = TEXT("Preset");
+	const FName RenderScale = TEXT("RenderScale");
+	const FName Textures = TEXT("Textures");
+	const FName Shadows = TEXT("Shadows");
+	const FName Lighting = TEXT("Lighting");
+	const FName AutoDetect = TEXT("AutoDetect");
+	constexpr int32 FrameLimits[] = { 30, 60, 120, 0 };	// 0 = UNLIMITED
+	constexpr float DisplayConfirmSeconds = 15.0f;
 
 	// 항목 ID
 	const FName Master = TEXT("Master");
@@ -59,7 +78,7 @@ namespace CXSettings
 	// 레이아웃(1920x1080 기준, 중앙 1200x720 패널 — 3장)
 	constexpr float PanelWidth = 1200.0f;
 	constexpr float PanelHeight = 720.0f;
-	constexpr float TabWidth = 250.0f;
+	constexpr float TabWidth = 165.0f;
 	constexpr float LabelWidth = 300.0f;
 	constexpr float BarWidth = 320.0f;
 	constexpr float BarHeight = 18.0f;
@@ -69,9 +88,11 @@ namespace CXSettings
 	constexpr float StatusPollInterval = 0.5f;
 	constexpr float FlashTime = 2.6f;
 
-	const TCHAR* TabLabels[NumTabs] = { TEXT("AUDIO"), TEXT("SPLIT SCREEN"), TEXT("INPUT DEVICES"), TEXT("CONTROLS") };
+	const TCHAR* TabLabels[NumTabs] = { TEXT("AUDIO"), TEXT("DISPLAY"), TEXT("GRAPHICS"), TEXT("SPLIT SCREEN"), TEXT("INPUT DEVICES"), TEXT("CONTROLS") };
 	const TCHAR* TabDescriptions[NumTabs] = {
 		TEXT("MASTER, MUSIC AND SOUND EFFECT VOLUME."),
+		TEXT("RESOLUTION, WINDOW MODE, FRAME RATE LIMIT AND VSYNC."),
+		TEXT("GRAPHICS PRESET AND QUALITY. LOWER SETTINGS USE LESS VIDEO MEMORY."),
 		TEXT("HOW THE SCREEN IS SPLIT BETWEEN THE TWO PLAYERS."),
 		TEXT("WHICH DEVICE EACH PLAYER USES."),
 		TEXT("CONTROLS FOR EACH CHARACTER AND DEVICE.") };
@@ -277,7 +298,7 @@ void UCXSettingsTabWidget::NativeOnInitialized()
 	}
 
 	LabelText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("Label"));
-	LabelText->SetFont(CXMenuStyle::Font(20, TEXT("Bold"), 160));
+	LabelText->SetFont(CXMenuStyle::Font(15, TEXT("Bold"), 60));	// 탭 6개(DISPLAY/GRAPHICS 추가)라 글자를 줄임
 	LabelText->SetJustification(ETextJustify::Center);
 	if (UOverlaySlot* S = Layer->AddChildToOverlay(LabelText))
 	{
@@ -683,6 +704,33 @@ void UCXSettingsWidget::BuildPage(int32 TabIndex, UVerticalBox* List)
 
 	switch (TabIndex)
 	{
+	case CXSettings::TabDisplay:
+		AddRow(List, CXSettings::Resolution, TEXT("RESOLUTION"), TEXT("SCREEN SIZE. SELECT APPLY TO CHANGE IT; IT REVERTS IN 15 SECONDS UNLESS YOU KEEP IT."), false, true);
+		AddRow(List, CXSettings::WindowMode, TEXT("WINDOW MODE"), TEXT("FULLSCREEN, BORDERLESS WINDOW OR WINDOWED. SELECT APPLY TO CHANGE IT."), false, true);
+		AddRow(List, CXSettings::FrameLimit, TEXT("FRAME LIMIT"), TEXT("MAXIMUM FRAMES PER SECOND. LOWER VALUES RUN COOLER."), false, true);
+		AddRow(List, CXSettings::VSync, TEXT("VSYNC"), TEXT("SYNCHRONIZE WITH THE MONITOR. REMOVES TEARING, MAY ADD INPUT DELAY."), false, true);
+		{
+			USpacer* Gap = WidgetTree->ConstructWidget<USpacer>(USpacer::StaticClass());
+			Gap->SetSize(FVector2D(1.0f, 20.0f));
+			List->AddChildToVerticalBox(Gap);
+		}
+		AddRow(List, CXSettings::ApplyDisplay, TEXT("APPLY"), TEXT("APPLY THE NEW RESOLUTION AND WINDOW MODE."), false, false);
+		break;
+
+	case CXSettings::TabGraphics:
+		AddRow(List, CXSettings::Preset, TEXT("PRESET"), TEXT("PERFORMANCE, BALANCED OR QUALITY. CHANGING ANY ITEM BELOW SWITCHES TO CUSTOM."), false, true);
+		AddRow(List, CXSettings::RenderScale, TEXT("RENDER SCALE"), TEXT("INTERNAL RESOLUTION. LOWER IS FASTER AND USES LESS VIDEO MEMORY."), false, true);
+		AddRow(List, CXSettings::Textures, TEXT("TEXTURES"), TEXT("TEXTURE DETAIL AND TEXTURE MEMORY BUDGET."), false, true);
+		AddRow(List, CXSettings::Shadows, TEXT("SHADOWS"), TEXT("SHADOW DETAIL. HIGH USES A LOT OF VIDEO MEMORY."), false, true);
+		AddRow(List, CXSettings::Lighting, TEXT("LIGHTING"), TEXT("GLOBAL ILLUMINATION AND REFLECTION QUALITY."), false, true);
+		{
+			USpacer* Gap = WidgetTree->ConstructWidget<USpacer>(USpacer::StaticClass());
+			Gap->SetSize(FVector2D(1.0f, 20.0f));
+			List->AddChildToVerticalBox(Gap);
+		}
+		AddRow(List, CXSettings::AutoDetect, TEXT("AUTO DETECT"), TEXT("PICK A PRESET FOR THIS PC BASED ON ITS VIDEO MEMORY."), false, false);
+		break;
+
 	case CXSettings::TabAudio:
 		AddRow(List, CXSettings::Master, TEXT("MASTER"), TEXT("OVERALL GAME VOLUME."), true, false);
 		AddRow(List, CXSettings::Music, TEXT("MUSIC"), TEXT("BACKGROUND MUSIC VOLUME. ACTUAL VOLUME = MUSIC x MASTER."), true, false);
@@ -794,6 +842,7 @@ void UCXSettingsWidget::NativeConstruct()
 	ControlsCharacter = 0;
 	ControlsDevice = CXSettings::Settings()->GetSlotDevice(0);
 
+	LoadDisplayPending();
 	SwitchTab(StartTab, false, false);
 	OpenAlpha = 0.0f;
 	RootOverlay->SetRenderOpacity(0.0f);
@@ -1127,6 +1176,13 @@ void UCXSettingsWidget::ChangeValue(FName Id, int32 Direction, bool bRepeat)
 		return;
 	}
 
+	if (ChangeGraphicsValue(Id, Direction))
+	{
+		PlayUISound(ECXMenuSound::Move);
+		RefreshAll();
+		return;
+	}
+
 	if (Id == CXSettings::Layout)
 	{
 		Settings->SetSplitLayout(Settings->GetSplitLayout() == ECXSplitLayout::TopBottom ? ECXSplitLayout::LeftRight : ECXSplitLayout::TopBottom);
@@ -1176,8 +1232,189 @@ void UCXSettingsWidget::TryChangeDevice(int32 PlayerIndex)
 	PlayUISound(ECXMenuSound::Move);
 }
 
+// =============================================================================================
+// 그래픽(DISPLAY / GRAPHICS)
+
+UCXGraphicsSubsystem* UCXSettingsWidget::GetGfx() const
+{
+	UGameInstance* GI = GetGameInstance();
+	return GI ? GI->GetSubsystem<UCXGraphicsSubsystem>() : nullptr;
+}
+
+void UCXSettingsWidget::LoadDisplayPending()
+{
+	UCXGraphicsSubsystem* Gfx = GetGfx();
+	const UCXGameUserSettings* S = CXSettings::Settings();
+	if (!Gfx)
+	{
+		return;
+	}
+	PendingResIndex = Gfx->FindResolutionIndex(S->GetScreenResolution());
+	const EWindowMode::Type Mode = S->GetFullscreenMode();
+	PendingModeIndex = Mode == EWindowMode::Fullscreen ? 0 : (Mode == EWindowMode::Windowed ? 2 : 1);
+}
+
+bool UCXSettingsWidget::HasDisplayPending() const
+{
+	UCXGraphicsSubsystem* Gfx = GetGfx();
+	const UCXGameUserSettings* S = CXSettings::Settings();
+	if (!Gfx || !Gfx->GetResolutions().IsValidIndex(PendingResIndex))
+	{
+		return false;
+	}
+	const EWindowMode::Type Mode = S->GetFullscreenMode();
+	const int32 CurMode = Mode == EWindowMode::Fullscreen ? 0 : (Mode == EWindowMode::Windowed ? 2 : 1);
+	return Gfx->GetResolutions()[PendingResIndex] != S->GetScreenResolution() || PendingModeIndex != CurMode;
+}
+
+void UCXSettingsWidget::ApplyDisplayPending()
+{
+	UCXGraphicsSubsystem* Gfx = GetGfx();
+	if (!Gfx || !HasDisplayPending())
+	{
+		PlayUISound(ECXMenuSound::Denied);
+		FlashMessage(TEXT("NOTHING TO APPLY"));
+		return;
+	}
+	UCXGameUserSettings* S = CXSettings::Settings();
+	const FIntPoint OldRes = S->GetScreenResolution();
+	const EWindowMode::Type OldMode = S->GetFullscreenMode();
+	const FIntPoint NewRes = Gfx->GetResolutions()[PendingResIndex];
+	const EWindowMode::Type NewMode = PendingModeIndex == 0 ? EWindowMode::Fullscreen : (PendingModeIndex == 2 ? EWindowMode::Windowed : EWindowMode::WindowedFullscreen);
+	const TCHAR* ModeNames[] = { TEXT("FULLSCREEN"), TEXT("BORDERLESS"), TEXT("WINDOWED") };
+
+	S->SetScreenResolution(NewRes);
+	S->SetFullscreenMode(NewMode);
+	S->ApplyResolutionSettings(false);
+
+	ShowConfirmTimed(FText::FromString(TEXT("KEEP THESE DISPLAY SETTINGS?")),
+		FText::FromString(FString::Printf(TEXT("%d x %d   %s"), NewRes.X, NewRes.Y, ModeNames[PendingModeIndex])),
+		FText::FromString(TEXT("KEEP")), FText::FromString(TEXT("REVERT")), CXSettings::DisplayConfirmSeconds,
+		[this]()
+		{
+			UCXGameUserSettings* Cur = CXSettings::Settings();
+			Cur->ConfirmVideoMode();
+			Cur->SaveSettings();
+			LoadDisplayPending();
+			RefreshAll();
+		},
+		[this, OldRes, OldMode]()
+		{
+			UCXGameUserSettings* Cur = CXSettings::Settings();
+			Cur->SetScreenResolution(OldRes);
+			Cur->SetFullscreenMode(OldMode);
+			Cur->ApplyResolutionSettings(false);
+			LoadDisplayPending();
+			RefreshAll();
+		});
+}
+
+bool UCXSettingsWidget::ChangeGraphicsValue(FName Id, int32 Direction)
+{
+	UCXGraphicsSubsystem* Gfx = GetGfx();
+	UCXGameUserSettings* S = CXSettings::Settings();
+	if (!Gfx)
+	{
+		return false;
+	}
+
+	if (Id == CXSettings::Resolution)
+	{
+		const int32 N = Gfx->GetResolutions().Num();
+		if (N > 0)
+		{
+			PendingResIndex = ((PendingResIndex < 0 ? 0 : PendingResIndex) + Direction + N) % N;
+		}
+		return true;
+	}
+	if (Id == CXSettings::WindowMode)
+	{
+		PendingModeIndex = (PendingModeIndex + Direction + 3) % 3;
+		return true;
+	}
+	if (Id == CXSettings::FrameLimit)
+	{
+		const int32 NumLimits = UE_ARRAY_COUNT(CXSettings::FrameLimits);
+		int32 Cur = 1;
+		for (int32 i = 0; i < NumLimits; ++i)
+		{
+			if (CXSettings::FrameLimits[i] == FMath::RoundToInt(S->GetFrameRateLimit()))
+			{
+				Cur = i;
+			}
+		}
+		S->SetFrameRateLimit(static_cast<float>(CXSettings::FrameLimits[(Cur + Direction + NumLimits) % NumLimits]));
+		S->ApplyNonResolutionSettings();
+		return true;
+	}
+	if (Id == CXSettings::VSync)
+	{
+		S->SetVSyncEnabled(!S->IsVSyncEnabled());
+		S->ApplyNonResolutionSettings();
+		return true;
+	}
+	if (Id == CXSettings::Preset)
+	{
+		const ECXGraphicsPreset Cur = Gfx->IdentifyPreset();
+		int32 Next;
+		if (Cur == ECXGraphicsPreset::Custom)
+		{
+			Next = Direction > 0 ? 0 : 2;
+		}
+		else
+		{
+			Next = (static_cast<int32>(Cur) + Direction + 3) % 3;
+		}
+		Gfx->ApplyPreset(static_cast<ECXGraphicsPreset>(Next));
+		return true;
+	}
+	if (Id == CXSettings::RenderScale)
+	{
+		Gfx->SetRenderScalePercent(Gfx->GetRenderScalePercent() + Direction * 10);
+		return true;
+	}
+	if (Id == CXSettings::Textures)
+	{
+		Gfx->SetTextureLevel(Gfx->GetTextureLevel() + Direction);
+		return true;
+	}
+	if (Id == CXSettings::Shadows)
+	{
+		Gfx->SetShadowLevel(Gfx->GetShadowLevel() + Direction);
+		return true;
+	}
+	if (Id == CXSettings::Lighting)
+	{
+		Gfx->SetLightingLevel(Gfx->GetLightingLevel() + Direction);
+		return true;
+	}
+	return false;
+}
+
 void UCXSettingsWidget::ActivateRow(FName Id)
 {
+	if (Id == CXSettings::ApplyDisplay)
+	{
+		ApplyDisplayPending();
+		return;
+	}
+	if (Id == CXSettings::AutoDetect)
+	{
+		ShowConfirm(FText::FromString(TEXT("AUTO DETECT?")),
+			FText::FromString(TEXT("GRAPHICS, RESOLUTION AND WINDOW MODE WILL BE RESET FOR THIS PC.")),
+			[this]()
+			{
+				if (UCXGraphicsSubsystem* Gfx = GetGfx())
+				{
+					const ECXGraphicsPreset P = Gfx->RunAutoDetect();
+					LoadDisplayPending();
+					FlashMessage(FString::Printf(TEXT("AUTO-CONFIGURED: %s"), UCXGraphicsSubsystem::PresetName(P)));
+				}
+				RefreshAll();
+			});
+		return;
+	}
+
 	if (Id == CXSettings::ResetAudio || Id == CXSettings::ResetSplit || Id == CXSettings::ResetDevices)
 	{
 		if (Id == CXSettings::ResetDevices && !bAllowDeviceChange)
@@ -1330,6 +1567,68 @@ void UCXSettingsWidget::RefreshRows()
 			Row.StatusText->SetText(FText::FromString(bCurrent ? TEXT("CURRENT DEVICE") : TEXT("")));
 			Row.StatusText->SetColorAndOpacity(FSlateColor(CXMenuStyle::TextDim));
 			Row.StatusText->SetVisibility(bCurrent ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		}
+		else if (UCXGraphicsSubsystem* Gfx = GetGfx(); Gfx && Row.ValueText && Row.StatusText)
+		{
+			// DISPLAY / GRAPHICS 탭 값 표시
+			FString Value;
+			FString Status;
+			FLinearColor StatusColor = CXMenuStyle::TextDim;
+			bool bKnown = true;
+			const int32 VramMB = Gfx->GetDedicatedVramMB();
+			const bool bLowVram = VramMB > 0 && VramMB < 6 * 1024;
+			const TCHAR* Levels[] = { TEXT("LOW"), TEXT("MEDIUM"), TEXT("HIGH") };
+			auto LevelRow = [&](int32 Level)
+			{
+				Value = Levels[FMath::Clamp(Level, 1, 3) - 1];
+				if (Level >= 3 && bLowVram)
+				{
+					Status = TEXT("NEEDS 6 GB VRAM");	// 경고만 하고 선택은 허용(확정 결정 3)
+					StatusColor = CXMenuStyle::Warning;
+				}
+			};
+
+			if (Row.Id == CXSettings::Resolution)
+			{
+				const FIntPoint R = Gfx->GetResolutions().IsValidIndex(PendingResIndex) ? Gfx->GetResolutions()[PendingResIndex] : Settings->GetScreenResolution();
+				Value = FString::Printf(TEXT("%d x %d"), R.X, R.Y);
+				if (HasDisplayPending()) { Status = TEXT("PENDING"); StatusColor = CXMenuStyle::Warning; }
+			}
+			else if (Row.Id == CXSettings::WindowMode)
+			{
+				const TCHAR* ModeNames[] = { TEXT("FULLSCREEN"), TEXT("BORDERLESS"), TEXT("WINDOWED") };
+				Value = ModeNames[FMath::Clamp(PendingModeIndex, 0, 2)];
+				if (HasDisplayPending()) { Status = TEXT("PENDING"); StatusColor = CXMenuStyle::Warning; }
+			}
+			else if (Row.Id == CXSettings::FrameLimit)
+			{
+				const int32 Limit = FMath::RoundToInt(Settings->GetFrameRateLimit());
+				Value = Limit <= 0 ? FString(TEXT("UNLIMITED")) : FString::Printf(TEXT("%d FPS"), Limit);
+			}
+			else if (Row.Id == CXSettings::VSync)
+			{
+				Value = Settings->IsVSyncEnabled() ? TEXT("ON") : TEXT("OFF");
+			}
+			else if (Row.Id == CXSettings::Preset)
+			{
+				Value = UCXGraphicsSubsystem::PresetName(Gfx->IdentifyPreset());
+			}
+			else if (Row.Id == CXSettings::RenderScale)
+			{
+				Value = FString::Printf(TEXT("%d%%"), Gfx->GetRenderScalePercent());
+			}
+			else if (Row.Id == CXSettings::Textures) { LevelRow(Gfx->GetTextureLevel()); }
+			else if (Row.Id == CXSettings::Shadows) { LevelRow(Gfx->GetShadowLevel()); }
+			else if (Row.Id == CXSettings::Lighting) { LevelRow(Gfx->GetLightingLevel()); }
+			else { bKnown = false; }
+
+			if (bKnown)
+			{
+				Row.ValueText->SetText(FText::FromString(Value));
+				Row.StatusText->SetText(FText::FromString(Status));
+				Row.StatusText->SetColorAndOpacity(FSlateColor(StatusColor));
+				Row.StatusText->SetVisibility(Status.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+			}
 		}
 	}
 

@@ -95,6 +95,7 @@ void UCXConfirmDialogWidget::NativeOnInitialized()
 void UCXConfirmDialogWidget::Open(const FText& Title, const FText& Body, const FText& ConfirmLabel, const FText& CancelLabel, bool bSingleButton, int32 PlayerIndex)
 {
 	bSingle = bSingleButton;
+	AutoCancelRemaining = 0.0f;
 	FocusPlayer = PlayerIndex;
 	TitleText->SetText(Title);
 	BodyText->SetText(Body);
@@ -112,9 +113,31 @@ void UCXConfirmDialogWidget::Open(const FText& Title, const FText& Body, const F
 	SetVisibility(ESlateVisibility::Visible);
 }
 
+void UCXConfirmDialogWidget::SetAutoCancel(float Seconds)
+{
+	AutoCancelRemaining = Seconds;
+	AutoCancelBody = BodyText->GetText();
+	BodyText->SetVisibility(ESlateVisibility::HitTestInvisible);
+	BodyText->SetText(FText::FromString(FString::Printf(TEXT("%s\nREVERTING IN %d"), *AutoCancelBody.ToString(), FMath::CeilToInt(Seconds))));
+}
+
 void UCXConfirmDialogWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
+	if (AutoCancelRemaining > 0.0f && GetVisibility() != ESlateVisibility::Collapsed)
+	{
+		const int32 Before = FMath::CeilToInt(AutoCancelRemaining);
+		AutoCancelRemaining -= InDeltaTime;
+		if (AutoCancelRemaining <= 0.0f)
+		{
+			Finish(ECXDialogResult::Cancelled);
+			return;
+		}
+		if (FMath::CeilToInt(AutoCancelRemaining) != Before)
+		{
+			BodyText->SetText(FText::FromString(FString::Printf(TEXT("%s\nREVERTING IN %d"), *AutoCancelBody.ToString(), FMath::CeilToInt(AutoCancelRemaining))));
+		}
+	}
 	if (OpenAlpha < 1.0f)
 	{
 		OpenAlpha = FMath::Min(1.0f, OpenAlpha + InDeltaTime / CXMenuStyle::OpenTime);
@@ -161,6 +184,7 @@ void UCXConfirmDialogWidget::SetFocusIndex(int32 NewIndex, int32 PlayerIndex)
 
 void UCXConfirmDialogWidget::Finish(ECXDialogResult Result)
 {
+	AutoCancelRemaining = 0.0f;
 	SetVisibility(ESlateVisibility::Collapsed);
 	OnResult.ExecuteIfBound(Result);
 }
