@@ -285,7 +285,7 @@ protected:
 
 	/** 화살표 칸 수(1라운드, 1~7). */
 	UPROPERTY(EditDefaultsOnly, Category = "Sister|Hack|Enemy", meta = (ClampMin = "1", ClampMax = "7"))
-	int32 EnemyArrowCount = 5;
+	int32 EnemyArrowCount = 4;
 
 	/** 제한 시간(초). 넘으면 실패 — 그로기 없음. 틀려도 시간은 계속 흐른다(같은 배열 처음부터). */
 	UPROPERTY(EditDefaultsOnly, Category = "Sister|Hack|Enemy", meta = (ClampMin = "0.5"))
